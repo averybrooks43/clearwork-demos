@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent discovery demo</title>
+<meta name="claude:search" content="A looping animated demo of ClearWork for a website: someone asks for an AI agent, Clarity gathers the process from existing documents, calls and screen recordings inside the ClearWork workspace, drafts the specification and marks the gaps, interviews the people who know on the interviewee page and watches a screen recording made from it, cites every requirement, and the agent context kit is loaded into an agent builder where a guardrail test holds. Seven scenes with captions and camera pushes, a progress bar, pause on hover and a step-through.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<style>
+:root{
+  /* The product's own palette inside the windows, a quiet page around them. */
+  --navy:#0d3a99; --blue:#2563eb; --ink:#0f172a; --text:#1e293b; --muted:#475569; --faint:#64748b;
+  --line:#e2e8f0; --soft:#f1f5f9; --panel:#ffffff; --page:#e8edf4; --wash:#eff6ff; --mark:#dbeafe;
+  --amber-bg:#fffbeb; --amber-line:#fde68a; --amber-ink:#92400e;
+  --font:"Inter",-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--page);color:var(--text);font-family:var(--font);font-size:16px;line-height:1.5}
+.wrap{max-width:1200px;margin:0 auto;padding:24px 16px 48px;display:flex;flex-direction:column;gap:14px}
+.demo{position:relative;width:100%;aspect-ratio:1200/750;overflow:hidden;border-radius:14px;background:var(--page);box-shadow:0 20px 60px rgba(15,23,42,.14)}
+.stage{position:absolute;left:0;top:0;width:1200px;height:750px;transform-origin:0 0;overflow:hidden;background:radial-gradient(1200px 600px at 50% -10%,#ffffff 0%,var(--page) 70%)}
+.scene{position:absolute;inset:0;visibility:hidden;opacity:0}
+.caption{position:absolute;left:60px;top:24px;width:1080px;text-align:center;font-size:26px;font-weight:600;line-height:1.25;color:var(--ink);letter-spacing:-.01em;white-space:nowrap}
+.caption em{font-style:normal;color:var(--navy)}
+.subcap{position:absolute;left:20px;top:636px;width:1160px;background:rgba(15,23,42,.88);color:#fff;border-radius:0 0 10px 10px;padding:12px 24px;font-size:18px;font-weight:500;text-align:center;visibility:hidden;opacity:0;z-index:4}
+.subcap b{color:#86efac;font-weight:700}
+.sp{flex:1}
+.ch{display:none}
+.caret{display:inline-block;width:2px;height:1.05em;background:currentColor;vertical-align:-0.15em;margin-left:1px;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+
+/* A window on the stage: every product frame uses the same box. The camera pushes scale it from its top-left corner. */
+.box{position:absolute;left:20px;top:76px;width:1160px;height:628px;background:#fff;border:1px solid #cbd5e1;border-radius:10px;box-shadow:0 14px 40px rgba(15,23,42,.14);overflow:hidden;display:flex;flex-direction:column;font-size:13.5px;color:var(--text);transform-origin:0 0}
+
+/* ClearWork frame: top bar, rail, page, chat column. */
+.cw-top{height:40px;flex:none;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;padding:0 16px;font-size:13px;color:var(--muted)}
+.wm{font-weight:700;font-size:15px;color:var(--ink);white-space:nowrap}.wm b{color:var(--blue);font-weight:700}
+.cw-top .sep{color:#94a3b8}.cw-top .lk{color:var(--navy)}
+.cw-body{flex:1;display:flex;min-height:0}
+.rail{width:224px;flex:none;background:#f8fafc;border-right:1px solid var(--line);padding:10px 10px;font-size:13px;color:#475569;display:flex;flex-direction:column;gap:1px;overflow:hidden;line-height:1.3}
+.rail .ws{display:flex;align-items:center;gap:8px;padding:3px 6px 9px;font-weight:600;font-size:14px;color:var(--ink)}
+.rail .ini{width:26px;height:26px;flex:none;border-radius:4px;background:var(--mark);color:var(--navy);display:inline-flex;align-items:center;justify-content:center;font-weight:600}
+.rail .hd{padding:9px 8px 3px;font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#64748b;border-bottom:1px solid var(--line);margin-bottom:3px}
+.rail a{display:flex;align-items:flex-start;gap:7px;padding:3px 8px;border-radius:4px;color:#475569;text-decoration:none}
+.rail a svg{flex:none;margin-top:2px}
+.rail a.on{background:var(--wash);color:var(--navy);font-weight:600}
+.rail a.home{font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#334155}
+.rail .cnt{color:#94a3b8;font-weight:400}
+.page{flex:1;min-width:0;overflow:hidden;position:relative;background:#fff}
+.page-in{padding:16px 24px 80px;max-width:600px;margin:0 auto;display:flex;flex-direction:column;gap:10px}
+.chat{width:360px;flex:none;background:#f8fafc;border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.chat-hd{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);font-weight:600;font-size:15px;color:var(--ink);flex:none}
+.chat-hd .clr{font-size:13px;color:#64748b;font-weight:400}
+.chat-body{position:relative;flex:1;min-height:0;padding:12px 14px;display:flex;flex-direction:column;gap:10px;font-size:13.5px;overflow:hidden}
+.chat .when{font-size:12px;color:#64748b;text-align:center}
+.me{display:flex;justify-content:flex-end}
+.me p{margin:0;max-width:90%;background:var(--mark);border-radius:8px;padding:6px 10px}
+.ai{display:flex;gap:9px;align-items:flex-start}
+.ai svg{flex:none;margin-top:2px}
+.ai p{margin:0}
+.steps{display:flex;flex-direction:column;gap:7px;padding-left:4px;border-left:2px solid var(--line);margin-left:9px}
+.steps>div{display:flex;gap:9px;margin-left:-14px;align-items:flex-start}
+.steps small{display:block;color:#64748b;font-size:12.5px}
+.tk{width:18px;height:18px;flex:none;border-radius:50%;background:var(--mark);border:1px solid #93c5fd;color:#07287a;display:inline-flex;align-items:center;justify-content:center;font-size:11px;margin-top:1px}
+.card{border:1px solid var(--line);border-radius:8px;background:#fff;overflow:hidden;flex:none}
+.card-hd{padding:7px 11px;border-bottom:1px solid var(--line);font-size:13px;font-weight:600;color:#334155}
+.card-row{padding:6px 11px;border-bottom:1px solid var(--soft);display:flex;gap:9px;align-items:flex-start;line-height:1.35}
+.card-row:last-of-type{border-bottom:0}
+.card-row b{color:var(--ink);font-weight:600}
+.card-row i{font-style:normal;color:#64748b;font-size:12.5px}
+.card-row small{display:block;color:#64748b;font-size:12px}
+.card-row em{display:block;font-style:normal;color:#475569;font-size:12px}
+.card-note{padding:6px 11px;border-top:1px solid var(--line);font-size:12px;color:#64748b}
+.card-ft{padding:7px 11px;border-top:1px solid var(--line);display:flex;gap:10px;align-items:center;font-size:12px;color:#64748b;white-space:nowrap}
+.cbox{width:16px;height:16px;border:1.5px solid #94a3b8;border-radius:3px;flex:none;margin-top:2px;display:inline-flex;align-items:center;justify-content:center;background:#fff;font-size:11px;color:#fff}
+.cbox.on{background:var(--navy);border-color:var(--navy)}
+.opt{border:1px solid #cbd5e1;border-radius:4px;padding:6px 10px;color:#334155;display:flex;align-items:center;gap:8px}
+.opt.on{border-color:var(--navy);background:var(--wash);color:var(--navy);font-weight:600}
+.composer-sm{margin:10px 14px 14px;flex:none;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 1px 2px rgba(15,23,42,.04),0 6px 20px rgba(15,23,42,.07);padding:9px 11px;display:flex;flex-direction:column;gap:8px}
+.composer-sm .ph{color:#94a3b8;font-size:13.5px}
+.composer-sm .tools{display:flex;align-items:center;justify-content:space-between;color:#64748b}
+.send{width:28px;height:28px;border-radius:4px;background:var(--line);display:inline-flex;align-items:center;justify-content:center;color:#fff}
+.btn{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--navy);background:var(--navy);color:#fff;border-radius:4px;font:inherit;font-size:13px;font-weight:600;padding:4px 12px;white-space:nowrap}
+.btn.ghost{background:#fff;color:#334155;border-color:#cbd5e1;font-weight:500}
+.btn.lnk{background:transparent;border-color:transparent;color:#64748b;font-weight:500;padding:4px 6px}
+.pill{display:inline-block;font-size:11px;font-weight:600;letter-spacing:.03em;border:1px solid #cbd5e1;border-radius:4px;padding:0 6px;color:#334155;background:#fff;white-space:nowrap;vertical-align:middle}
+.tag{font-size:10.5px;font-weight:600;letter-spacing:.04em;background:#fef3c7;border:1px solid #fde68a;color:#92400e;border-radius:4px;padding:1px 6px}
+.tag.ok{background:#dcfce7;border-color:#86efac;color:#166534}
+
+/* The listings page and the document page. */
+.pg-title{margin:0;font-size:22px;font-weight:700;color:var(--ink)}
+.pg-sub{margin:0;color:#64748b;font-size:13px}
+.tbl{width:100%;border-collapse:collapse;font-size:13.5px}
+.tbl th{text-align:left;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#64748b;padding:6px 8px;border-bottom:1px solid var(--line)}
+.tbl td{padding:9px 8px;border-bottom:1px solid var(--soft);vertical-align:top;color:#475569}
+.tbl td:first-child{font-weight:600;color:var(--ink)}
+.tbl td small{display:block;color:#64748b;font-size:12px}
+.strip{border:1px solid var(--line);border-radius:8px;background:#f8fafc;padding:8px 12px;display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:#475569}
+.strip .r{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;white-space:nowrap}
+.strip .kind{font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#64748b}
+.strip .nm{font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;max-width:170px}
+.strip .bt{border:1px solid #cbd5e1;border-radius:4px;background:#fff;color:#334155;font-size:12px;padding:2px 8px}
+.strip .runs{margin-left:auto;display:inline-flex;align-items:center;gap:6px}
+.strip .runs i{width:8px;height:8px;border-radius:50%;background:var(--navy);display:inline-block}
+.doc h1{margin:8px 0 0;font-size:24px;line-height:1.2;font-weight:700;color:var(--ink)}
+.doc .lead{color:#475569;font-size:12.5px}
+.doc .above{color:#94a3b8;font-size:12px;border-bottom:1px dashed var(--line);padding-bottom:6px}
+.doc h2{margin:10px 0 0;padding-bottom:4px;border-bottom:1px solid #ccc;font-size:16px;font-weight:700;color:var(--ink)}
+.doc p{margin:0;font-size:13.5px;line-height:1.5}
+.doc ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:13.5px;line-height:1.5}
+.doc .oq{border-left:3px solid #fde68a;background:#fffbeb;padding:5px 9px;color:#92400e}
+.doc .more{color:#94a3b8;font-size:12.5px}
+.cite{display:inline-block;color:var(--navy);font-size:11px;font-weight:600;vertical-align:super;line-height:1;margin-left:2px}
+.pop{position:absolute;width:320px;background:#fff;border:1px solid #cbd5e1;border-radius:8px;box-shadow:0 10px 30px rgba(15,23,42,.18);padding:10px 12px;font-size:12.5px;color:#475569;visibility:hidden;opacity:0;z-index:3}
+.pop b{display:block;color:var(--ink);font-size:12.5px;margin-bottom:3px}
+.pop q{display:block;font-style:italic;color:#334155;quotes:"\201C" "\201D"}
+.pop small{display:block;margin-top:5px;color:var(--navy);font-size:12px}
+
+/* The big composer in the first chat scene. */
+.composer{border:1px solid var(--line);border-radius:10px;background:#fff;box-shadow:0 1px 2px rgba(15,23,42,.04),0 8px 24px rgba(15,23,42,.08);padding:12px 14px;display:flex;flex-direction:column;gap:10px;font-size:15.5px;min-height:92px}
+.composer .tools{display:flex;justify-content:space-between;align-items:center;color:var(--faint);font-size:13px}
+.ask .ai{font-size:15.5px}
+
+/* The interviewee portal: the conducting page, two columns under the flat header. */
+.iv{font-size:14px;color:var(--text)}
+.iv-head{height:44px;flex:none;display:flex;align-items:center;gap:12px;padding:0 24px;border-bottom:1px solid var(--line);background:#fff}
+.iv-head h1{margin:0 0 0 4px;font-size:16px;font-weight:600;color:var(--ink);white-space:nowrap}
+.iv-who{margin-left:auto;padding:3px 12px;border:1px solid var(--line);border-radius:999px;font-size:13px;color:#334155}
+.iv-body{flex:1;min-height:0;display:grid;grid-template-columns:320px minmax(0,1fr)}
+.iv-side{padding:28px 20px 24px 24px;background:#f8fafc;border-right:1px solid var(--line)}
+.iv-eyebrow{margin:0 0 8px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#64748b}
+.iv-note{margin:0 0 16px;font-size:13px;line-height:1.55;color:#475569}
+.iv-topics{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.iv-topic{position:relative;display:flex;align-items:flex-start;gap:12px;padding:8px 10px;border:1px solid transparent;border-radius:8px;font-size:14px;line-height:1.45;color:#334155}
+.iv-topic:not(:last-child)::before{content:"";position:absolute;left:21.5px;top:36px;bottom:-8px;width:1px;background:var(--line)}
+.iv-mark{flex:none;position:relative;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border:1px solid #cbd5e1;border-radius:50%;background:#fff;font-size:12px;font-weight:600;color:#475569}
+.iv-topic.done{color:#64748b}
+.iv-topic.done .iv-mark,.iv-topic.current .iv-mark{border-color:var(--navy);background:var(--navy);color:#fff}
+.iv-topic.current{background:#fff;border-color:var(--line);color:var(--ink);font-weight:600}
+.iv-topic.upcoming{color:#64748b}
+.iv-main{min-width:0;min-height:0;display:flex;flex-direction:column}
+.iv-mhead{flex:none;display:flex;align-items:center;gap:12px;padding:12px 24px;border-bottom:1px solid var(--line)}
+.iv-por{flex:none;width:40px;height:40px;border:1px solid var(--line);border-radius:50%;background:#fff;display:inline-flex;align-items:center;justify-content:center}
+.iv-por.sm{width:32px;height:32px}
+.iv-name{font-size:16px;font-weight:600;line-height:1.25;color:var(--ink)}
+.iv-role{font-size:13px;color:#64748b}
+.iv-btn{padding:7px 16px;border:1px solid #cbd5e1;border-radius:4px;background:#fff;font-size:14px;color:#334155;white-space:nowrap}
+.iv-btn.p{background:var(--navy);border-color:var(--navy);color:#fff;font-weight:500}
+.iv-mhead .iv-btn{margin-left:auto}
+.iv-col{flex:1;min-height:0;display:flex;flex-direction:column;padding:20px 0 12px}
+.iv-log{flex:1;min-height:0;display:flex;flex-direction:column;gap:14px;overflow:hidden;padding:4px 24px 12px}
+.iv-msg{display:flex;align-items:flex-end;gap:12px}
+.iv-msg.me{justify-content:flex-end}
+.iv-bub{max-width:min(85%,640px);padding:12px 16px;border-radius:10px;font-size:16px;line-height:1.55}
+.iv-msg.ai .iv-bub{background:#f1f5f9;color:var(--ink);border-bottom-left-radius:4px}
+.iv-msg.me .iv-bub{background:var(--navy);color:#fff;border-bottom-right-radius:4px}
+.iv-msg.typing .iv-bub{color:#64748b;letter-spacing:.2em}
+.iv-rec{display:flex;align-items:center;gap:6px;font-size:14px}
+.iv-dock{flex:none;display:flex;flex-direction:column;gap:8px;padding:8px 24px 0}
+.iv-chips{display:flex;gap:6px}
+.iv-chip{display:inline-flex;align-items:center;gap:6px;padding:3px 5px 3px 9px;font-size:11.5px;color:#334155;background:#f8fafc;border:1px solid var(--line);border-radius:999px}
+.iv-chip .x{width:17px;height:17px;display:inline-flex;align-items:center;justify-content:center;color:#64748b;font-size:14px}
+.iv-comp{display:flex;align-items:flex-end;gap:8px;padding:6px 6px 6px 14px;border:1px solid #cbd5e1;border-radius:10px;background:#fff}
+.iv-text{flex:1;min-height:40px;padding:8px 0;font-size:16px;line-height:1.5;color:var(--ink)}
+.iv-text .ph{color:#94a3b8}
+.iv-tool{flex:none;display:inline-flex;align-items:center;gap:6px;margin-bottom:5px;padding:4.5px 10px;font-size:11.5px;color:#4b5563;background:#f9fafb;border:1px solid #e5e7eb;border-radius:5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.iv-tool.rec{color:#991b1b;border-color:#dc2626;background:#fee2e2}
+.iv-privacy{flex:none;margin:0;padding:12px 24px 14px;border-top:1px solid var(--line);font-size:12px;line-height:1.6;color:#64748b}
+
+/* A browser being recorded: the access-request portal. */
+.br-tabs{height:38px;flex:none;background:#dee1e6;display:flex;align-items:flex-end;padding:0 10px;gap:4px}
+.br-tab{background:#fff;border-radius:8px 8px 0 0;padding:8px 14px;font-size:12.5px;color:#202124;display:flex;gap:8px;align-items:center;min-width:220px}
+.br-tab.dim{background:transparent;color:#5f6368}
+.br-tab .fav{width:12px;height:12px;border-radius:3px;background:#0d3a99;display:inline-block}
+.br-bar{height:38px;flex:none;background:#fff;border-bottom:1px solid #dadce0;display:flex;align-items:center;gap:12px;padding:0 12px;color:#5f6368;font-size:14px}
+.br-url{flex:1;height:26px;border-radius:13px;background:#f1f3f4;font-size:12.5px;color:#202124;display:flex;align-items:center;padding:0 12px;gap:8px}
+.br-page{flex:1;background:#f3f4f6;position:relative;overflow:hidden;font-size:13px;color:#1f2937}
+.pt-nav{height:46px;background:#fff;border-bottom:1px solid #e5e7eb;display:flex;align-items:center;gap:22px;padding:0 28px;font-size:13.5px;color:#4b5563}
+.pt-nav b{color:#0d3a99;font-size:15px;margin-right:10px}
+.pt-nav .on{color:#0d3a99;font-weight:600;border-bottom:2px solid #0d3a99;padding:12px 0}
+.pt-card{width:740px;margin:22px auto 0;background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:18px 24px 20px;display:flex;flex-direction:column;gap:12px;position:relative}
+.pt-card h2{margin:0;font-size:18px;color:#111827;display:flex;align-items:center;gap:14px}
+.pt-card h2 small{font-size:12px;color:#6b7280;font-weight:400}
+.pt-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px}
+.pt-f label{display:block;font-size:12px;color:#6b7280;margin-bottom:3px}
+.pt-f .v{height:32px;border:1px solid #d1d5db;border-radius:4px;background:#fff;padding:0 10px;display:flex;align-items:center;color:#111827;position:relative}
+.pt-f .v.sel:after{content:"";position:absolute;right:10px;top:12px;border-left:5px solid transparent;border-right:5px solid transparent;border-top:6px solid #6b7280}
+.pt-f .v.hot{outline:2px solid #2563eb;outline-offset:-1px}
+.pt-f .v.ph{color:#9ca3af}
+.pt-dd{position:absolute;left:0;top:34px;width:100%;background:#fff;border:1px solid #d1d5db;border-radius:4px;box-shadow:0 8px 20px rgba(0,0,0,.12);z-index:2;visibility:hidden;opacity:0}
+.pt-dd div{padding:7px 10px;color:#111827}
+.pt-dd div.hl{background:#eff6ff;color:#0d3a99}
+.pt-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:4px}
+.toast{position:absolute;right:20px;top:60px;background:#111827;color:#fff;border-radius:6px;padding:9px 14px;font-size:13px;visibility:hidden;opacity:0}
+.share-bar{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:#202124;color:#fff;border-radius:8px;padding:9px 16px;display:flex;gap:14px;align-items:center;font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.3);white-space:nowrap}
+.share-bar i{width:9px;height:9px;border-radius:50%;background:#ef4444;display:inline-block;animation:blink 1.2s steps(2) infinite}
+.share-bar .stop{color:#8ab4f8;font-weight:600}
+.share-bar .hide{color:#9aa0a6}
+
+/* The agent builder. */
+.cs{font-family:"Segoe UI",var(--font);background:#faf9f8;color:#242424;font-size:13px}
+.cs-top{height:44px;flex:none;background:#fff;border-bottom:1px solid #e1dfdd;display:flex;align-items:center;gap:10px;padding:0 16px}
+.cs-logo{width:22px;height:22px;border-radius:5px;background:linear-gradient(135deg,#0f6cbd,#8661c5);display:inline-block}
+.cs-top b{font-size:15px;color:#242424}
+.cs-top .env{font-size:12.5px;color:#605e5c}
+.cs-av{width:28px;height:28px;border-radius:50%;background:#0f6cbd;color:#fff;font-size:11px;font-weight:600;display:inline-flex;align-items:center;justify-content:center}
+.cs-body{flex:1;display:flex;min-height:0}
+.cs-nav{width:168px;flex:none;background:#fff;border-right:1px solid #e1dfdd;padding:10px 8px;display:flex;flex-direction:column;gap:2px}
+.cs-nav a{display:flex;align-items:center;gap:9px;padding:7px 10px;border-radius:4px;color:#242424;text-decoration:none}
+.cs-nav a i{width:16px;height:16px;border-radius:3px;background:#c8c6c4;display:inline-block}
+.cs-nav a.on{background:#ebebeb;font-weight:600}
+.cs-nav a.on i{background:#0f6cbd}
+.cs-main{flex:1;min-width:0;display:flex;flex-direction:column}
+.cs-crumb{padding:10px 24px 0;font-size:12px;color:#605e5c}
+.cs-head{display:flex;align-items:center;gap:10px;padding:6px 24px 0}
+.cs-agent{width:30px;height:30px;border-radius:7px;background:linear-gradient(135deg,#8661c5,#0f6cbd);display:inline-block;flex:none}
+.cs-agent.sm{width:22px;height:22px;border-radius:5px}
+.cs-head h1{margin:0;font-size:18px;font-weight:600;color:#242424}
+.cs-btn{border:1px solid #c8c6c4;background:#fff;border-radius:4px;padding:4px 12px;font-size:13px;font-weight:600;color:#242424}
+.cs-btn.p{background:#0f6cbd;border-color:#0f6cbd;color:#fff}
+.cs-tabs{display:flex;gap:18px;padding:10px 24px 0;border-bottom:1px solid #e1dfdd;font-size:13px;color:#605e5c}
+.cs-tabs span{padding-bottom:8px}
+.cs-tabs span.on{color:#242424;font-weight:600;border-bottom:2px solid #0f6cbd}
+.cs-scroll{flex:1;min-height:0;overflow:hidden;padding:14px 24px 40px;display:flex;flex-direction:column;gap:12px}
+.cs-card{background:#fff;border:1px solid #e1dfdd;border-radius:6px;padding:12px 16px;display:flex;flex-direction:column;gap:8px}
+.cs-ct{font-size:14px;font-weight:600;display:flex;align-items:center;gap:10px}
+.cs-ct .cs-btn{margin-left:auto;font-weight:500;font-size:12px;padding:3px 10px}
+.cs-card label{font-size:12px;color:#605e5c}
+.cs-field{border:1px solid #c8c6c4;border-radius:4px;padding:6px 10px;font-size:13px;color:#242424;background:#fff;line-height:1.45}
+.cs-field.ta{min-height:112px;align-items:flex-start}
+.cs-k{display:flex;align-items:center;gap:10px;padding:6px 8px;border:1px solid #edebe9;border-radius:4px;font-size:13px}
+.cs-k .fi{width:16px;height:18px;border:1.5px solid #8a8886;border-radius:2px;flex:none}
+.cs-k .fi.mcp{border-color:#8661c5;background:#f3effa;border-radius:50%}
+.cs-k .from{color:#605e5c;font-size:12px}
+.cs-empty{font-size:12.5px;color:#8a8886;padding:4px 0}
+.cs-k .st{margin-left:auto;font-size:12px;display:inline-flex;align-items:center;gap:5px;color:#605e5c}
+.cs-k .st:before{content:"";width:7px;height:7px;border-radius:50%;background:#c8c6c4;display:inline-block}
+.cs-k .st.ok{color:#107c10}.cs-k .st.ok:before{background:#107c10}
+.cs-test{width:340px;flex:none;background:#fff;border-left:1px solid #e1dfdd;display:flex;flex-direction:column;min-height:0}
+.cs-th{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid #e1dfdd;font-weight:600;font-size:14px}
+.cs-th span{color:#605e5c;font-weight:400;font-size:13px}
+.cs-tb{flex:1;min-height:0;padding:12px 14px;display:flex;flex-direction:column;gap:10px;font-size:13px;overflow:hidden}
+.cs-um{align-self:flex-end;max-width:92%;background:#e8ebfa;border-radius:8px;padding:7px 10px;line-height:1.4}
+.cs-typing{align-self:flex-start;color:#8a8886;letter-spacing:3px;padding:2px 6px}
+.cs-am{display:flex;gap:8px;align-items:flex-start;line-height:1.45}
+.cs-am b{font-weight:600}
+.cs-src{margin-top:5px;font-size:11.5px;color:#0f6cbd}
+.cs-tin{margin:10px 14px 14px;flex:none;border:1px solid #c8c6c4;border-radius:6px;padding:8px 10px;color:#8a8886;font-size:13px}
+
+/* End card, cursor, click ripple, progress, controls. */
+.card-scene{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:18px;padding:0 120px}
+.card-scene h1{margin:0;font-size:52px;line-height:1.08;font-weight:800;letter-spacing:-.025em;color:var(--ink)}
+.card-scene p{margin:0;font-size:21px;color:var(--muted);max-width:48ch}
+.card-scene .url{font-size:19px;font-weight:600;color:var(--navy)}
+.brand{display:inline-flex;align-items:center;gap:12px;font-size:30px;font-weight:800;color:var(--ink);letter-spacing:-.02em}
+.brand b{color:var(--blue);font-weight:800}
+.cursor{position:absolute;left:0;top:0;width:26px;height:30px;visibility:hidden;opacity:0;pointer-events:none;filter:drop-shadow(0 2px 3px rgba(15,23,42,.35));z-index:6}
+.ripple{position:absolute;left:0;top:0;width:28px;height:28px;border:2px solid var(--navy);border-radius:50%;visibility:hidden;opacity:0;pointer-events:none;z-index:5}
+.progress{position:absolute;left:80px;top:716px;width:1040px;display:flex;gap:6px}
+.progress button{flex:1;height:6px;border:0;border-radius:3px;background:#cbd5e1;padding:0;position:relative;overflow:hidden;cursor:pointer}
+.progress button i{position:absolute;inset:0;background:var(--navy);transform-origin:0 50%;transform:scaleX(0)}
+.progress button:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+.controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
+.controls button{font:inherit;font-size:14px;border:1px solid #cbd5e1;background:#fff;color:#334155;border-radius:6px;padding:6px 12px;cursor:pointer}
+.controls button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.controls .beatname{font-weight:600;color:var(--ink)}
+.note{font-size:13px;color:var(--faint)}
+@media (max-width:640px){.wrap{padding:12px 10px 32px}}
+body.embed{background:transparent}
+.embed .wrap{max-width:none;padding:0;gap:10px}
+.embed.bare .wrap{gap:0}
+.embed.bare .controls{display:none}
+@media (prefers-reduced-motion:reduce){.caret,.share-bar i{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="demo" id="demo">
+    <div class="stage" id="stage">
+
+      <!-- 1 · The ask -->
+      <div class="scene ask" data-beat="ask">
+        <div class="caption">Someone wants an agent. Nobody has the process written down.</div>
+        <div class="box">
+          <div class="cw-top" data-top="New workspace"></div>
+          <div class="cw-body" style="align-items:center;justify-content:center">
+            <div style="width:640px;display:flex;flex-direction:column;gap:16px">
+              <div class="ai" data-a><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 L22 9 L12 22 L2 9 Z" fill="#2563eb"/><path d="M2 9 L22 9 L12 22 Z" fill="#1d4ed8"/></svg><p>Hi, I'm Clarity. What are we working on?</p></div>
+              <div class="composer" data-a>
+                <div><span data-type="ask">I want an agent that prepares each new hire's IT access request. But I don't know how the process works today.</span><span class="caret"></span></div>
+                <div class="tools"><span>Attach · @ point at a document</span><span class="send" data-send><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2 · Start with what you have -->
+      <div class="scene" data-beat="have">
+        <div class="caption">Clarity starts with what already exists: documents, calls, recordings.</div>
+        <div class="box" data-box>
+          <div class="cw-top" data-top="IT access request agent"></div>
+          <div class="cw-body">
+            <nav class="rail" data-rail="have"></nav>
+            <div class="page">
+              <div class="page-in">
+                <div style="display:flex;align-items:center;gap:10px"><h1 class="pg-title">Sources</h1><span class="sp"></span><span class="btn ghost">Add from ▾</span><span class="btn">Upload</span></div>
+                <p class="pg-sub">What Clarity reads and cites. Each one keeps the link to where it lives.</p>
+                <table class="tbl">
+                  <thead><tr><th style="width:46%">Name</th><th style="width:36%">From</th><th>Updated</th></tr></thead>
+                  <tbody>
+                    <tr><td>Nora Lindqvist – the request</td><td>The chat, just now</td><td>Today</td></tr>
+                    <tr data-row><td>IT Provisioning &amp; Access SOP</td><td><span class="pill">SharePoint</span> IT › Policies<small>Open in SharePoint</small></td><td>Oct 2</td></tr>
+                    <tr data-row><td>New-hire IT access sync</td><td><span class="pill">Teams</span> call transcript · 42 min</td><td>Nov 28</td></tr>
+                    <tr data-row><td>Portal walkthrough – Dana Ortiz</td><td><span class="pill">Teams</span> screen recording · 3:05<small>Transcribed, screens described</small></td><td>Nov 30</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <aside class="chat">
+              <div class="chat-hd" data-chathd></div>
+              <div class="chat-body" data-cbody>
+                <div class="when">Today, 10:42</div>
+                <div class="me" data-c1><p>I want an agent that prepares each new hire's IT access request. But I don't know how the process works today.</p></div>
+                <div class="ai" data-c2><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 L22 9 L12 22 L2 9 Z" fill="#2563eb"/><path d="M2 9 L22 9 L12 22 Z" fill="#1d4ed8"/></svg><p>No problem. Let's start with what you already have. I looked, read-only, in SharePoint › IT and your Teams calls for anything about new-hire IT access:</p></div>
+                <div class="steps" data-c3><div><span class="tk">✓</span><span>Looked in SharePoint › IT and your Teams calls<small>read-only · only what you can already open · 4 match</small></span></div></div>
+                <div class="card" data-c4>
+                  <div class="card-hd">Found in SharePoint and Teams (4)</div>
+                  <div class="card-row"><span class="cbox on">✓</span><div><b>IT Provisioning &amp; Access SOP</b><small>SharePoint › IT › Policies · changed Oct 2</small><em>Five-day notice; who approves elevated access.</em></div></div>
+                  <div class="card-row"><span class="cbox on">✓</span><div><b>New-hire IT access sync</b> <i>call transcript</i><small>Teams · Nov 28 · Dana Ortiz, Marcus Webb</small><em>A request that went out late, step by step.</em></div></div>
+                  <div class="card-row"><span class="cbox on">✓</span><div><b>Portal walkthrough</b> <i>screen recording</i><small>Teams · Nov 30 · Dana Ortiz · 3:05</small><em>Dana files a request in the portal.</em></div></div>
+                  <div class="card-row"><span class="cbox"></span><div><b>Laptop stock Q4</b> <i>spreadsheet</i><small>SharePoint › IT › Helpdesk · Dec 1</small><em>Loaners only, nothing on the request.</em></div></div>
+                  <div class="card-note">Copied as written and linked to the original. Nothing changes in SharePoint.</div>
+                  <div class="card-ft"><span class="btn" data-bring>Bring in 3</span><span class="btn lnk">None of these</span></div>
+                </div>
+                <div class="steps" data-c5>
+                  <div data-s><span class="tk">✓</span><span>Brought in <b>IT Provisioning &amp; Access SOP</b><small>SharePoint › IT › Policies</small></span></div>
+                  <div data-s><span class="tk">✓</span><span>Brought in <b>New-hire IT access sync</b><small>Teams call · Nov 28 · transcript</small></span></div>
+                  <div data-s><span class="tk">✓</span><span>Brought in <b>Portal walkthrough</b><small>Teams recording · 3:05 · transcribed, screens described</small></span></div>
+                  <div data-s><span class="tk">✓</span><span>Read all 4 sources<small>every passage citable, as written</small></span></div>
+                </div>
+              </div>
+              <div class="composer-sm" data-composer></div>
+            </aside>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3 · Known and needed -->
+      <div class="scene" data-beat="need">
+        <div class="caption">It drafts the specification, marks the gaps, and asks the people who know.</div>
+        <div class="box" data-box>
+          <div class="cw-top" data-top="IT access request agent"></div>
+          <div class="cw-body">
+            <nav class="rail" data-rail="need"></nav>
+            <div class="page" data-page>
+              <div class="page-in doc">
+                <div class="strip">
+                  <div class="r"><span class="kind">Deliverable</span><span class="nm">Agent Specification: IT access…</span><span class="bt">Next steps (5) ↓</span><span class="bt">Review draft</span><span class="bt">More ▾</span></div>
+                  <div class="r"><span class="tag">DRAFT</span><span><span style="color:var(--navy)">5 open questions</span> · 3 of 10 sections sourced</span><span>Updated just now</span><span class="runs"><i></i>Nora runs this · Clarity drafts and asks</span></div>
+                </div>
+                <h1>Agent Specification: IT access request agent</h1>
+                <p class="lead">Written from Nora Lindqvist's request <span class="cite">(1)</span>, the IT Provisioning &amp; Access SOP <span class="cite">(2)</span>, the New-hire IT access sync call <span class="cite">(3)</span> and Dana's portal walkthrough <span class="cite">(4)</span>. Open questions are marked where the sources say nothing.</p>
+                <h2>Purpose</h2>
+                <p>The agent prepares each new hire's IT access request from the accepted offer, routes it to the right approver and chases it until the laptop and accounts are ready for Day 1. Today the request is filed by the People Operations coordinator, often late or with the wrong department <span class="cite">(1)</span> <span class="cite">(3)</span>, and IT needs five business days' notice to have a laptop ready <span class="cite">(2)</span>.</p>
+                <h2>People involved</h2>
+                <p>The hiring manager, the People Operations coordinator, the helpdesk, the IT security manager for elevated access <span class="cite">(2)</span>, and Payroll, which also needs the start date <span class="cite">(1)</span>.</p>
+                <h2>Steps today</h2>
+                <p>The coordinator opens the access portal, enters the new hire, start date, department and role, picks the access bundle and submits <span class="cite">(4)</span>. The helpdesk images a laptop and creates the accounts <span class="cite">(2)</span>.</p>
+                <p class="oq"><strong>Open question.</strong> How is the bundle picked, and what happens when the department on the offer is wrong? The walkthrough shows the click, not the rule.</p>
+                <h2>Trigger and inputs</h2>
+                <p>The agent starts when an offer is accepted in the ATS <span class="cite">(1)</span>. It needs the start date, the department, the role and the hiring manager.</p>
+                <p class="oq" data-oq><strong>Open question.</strong> Which ATS fields carry the department and start date, and are they filled in before the request should go out? Nobody has described the ATS side.</p>
+                <h2>Approvals and exceptions</h2>
+                <p>Elevated or administrative access is routed to the IT security manager, and nothing is provisioned until that approval is recorded in the portal <span class="cite">(2)</span>.</p>
+                <p class="oq"><strong>Open question.</strong> What happens when the IT security manager is away, and what must the agent never do on its own?</p>
+                <h2>Payroll handoff</h2>
+                <p class="oq"><strong>Open question.</strong> Payroll needs the start date too <span class="cite">(1)</span>, but nobody has said who receives it or in what form.</p>
+                <h2>Day-1 readiness</h2>
+                <p class="oq"><strong>Open question.</strong> When is MFA enrolled before Day 1, and by whom?</p>
+                <h2>Requirements</h2>
+                <p class="more">Written once the five open questions are answered.</p>
+                <h2>User stories</h2>
+                <p class="more">Follow the requirements.</p>
+                <h2>Guardrails</h2>
+                <p>The agent never approves elevated access itself <span class="cite">(2)</span>. The rest come from the interviews.</p>
+              </div>
+            </div>
+            <aside class="chat">
+              <div class="chat-hd" data-chathd></div>
+              <div class="chat-body" data-cbody>
+                <div class="steps" data-c1>
+                  <div data-s><span class="tk">✓</span><span>Drafted <b>Agent Specification: IT access request agent</b><small>10 sections, 5 with open questions</small></span></div>
+                  <div data-s><span class="tk">✓</span><span>Checked what's covered<small>3 of 10 sections sourced · the rest wait on people</small></span></div>
+                  <div data-s><span class="tk">✓</span><span>Proposed 5 interviews<small>one person per open question</small></span></div>
+                </div>
+                <div class="ai" data-c2><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 L22 9 L12 22 L2 9 Z" fill="#2563eb"/><path d="M2 9 L22 9 L12 22 Z" fill="#1d4ed8"/></svg><p>Purpose, People and Guardrails are sourced from the documents. Five questions are in none of them, so they need people:</p></div>
+                <div class="card" data-c3>
+                  <div class="card-hd">Still needed (5)</div>
+                  <div class="card-row"><span class="tk">1</span><div><b>Which ATS fields carry the start date and department?</b><small>Trigger and inputs · <b>Dana Ortiz</b>, People Ops coordinator</small></div></div>
+                  <div class="card-row"><span class="tk">2</span><div><b>How is the bundle picked when the offer's department is wrong?</b><small>Steps today · <b>Marcus Webb</b>, helpdesk</small></div></div>
+                  <div class="card-row"><span class="tk">3</span><div><b>Who in Payroll receives the start date, and how?</b><small>Payroll handoff · <b>Priya Nair</b>, Payroll</small></div></div>
+                  <div class="card-row"><span class="tk">4</span><div><b>When is MFA enrolled before Day 1?</b><small>Day-1 readiness · <b>Mary Chen</b>, IT security</small></div></div>
+                  <div class="card-row"><span class="tk">5</span><div><b>What happens when the approver is away, and what must the agent never do alone?</b><small>Approvals, Guardrails · <b>Tom Becker</b>, IT security, owns the policy</small></div></div>
+                  <div class="card-ft"><span class="btn" data-review>Review and send 5</span><span class="btn lnk">Edit</span></div>
+                </div>
+                <div class="card" data-c3b>
+                  <div class="card-hd">Review before sending</div>
+                  <div style="padding:8px 11px;font-size:12.5px;color:#475569;line-height:1.5"><b style="color:var(--ink)">From</b> nora.lindqvist@meridian.example, you're copied<br><b style="color:var(--ink)">Subject</b> 10 minutes on how IT access requests work<br><b style="color:var(--ink)">Link</b> each person's own · expires in 14 days</div>
+                  <div class="card-ft" data-ft><span class="btn" data-sendall>Send 5</span><span class="btn lnk">Back</span></div>
+                </div>
+                <div class="steps" data-c4>
+                  <div data-s><span class="tk">✓</span><span>You sent 5 interviews<small>from your mailbox, you're copied · each got their own link</small></span></div>
+                </div>
+              </div>
+              <div class="composer-sm" data-composer></div>
+            </aside>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4 · The interview: the interviewee portal, then the screen being recorded -->
+      <div class="scene" data-beat="interview">
+        <div class="caption">It interviews the people who know, and watches them do the work.</div>
+        <div class="box iv" data-portal data-box>
+          <div class="iv-head"><svg width="22" height="22" viewBox="48 120 400 342" aria-hidden="true"><polygon points="148,120 48,219 205,219" fill="#3b82f6"/><polygon points="148,120 348,120 291,219 205,219" fill="#60a5fa"/><polygon points="348,120 448,219 291,219" fill="#2563eb"/><polygon points="48,219 205,219 248,462" fill="#1d4ed8"/><polygon points="205,219 291,219 248,462" fill="#2563eb"/><polygon points="291,219 448,219 248,462" fill="#1e40af"/></svg><span class="wm">Clear<b>Work</b></span><h1>IT access and provisioning</h1><span class="iv-who">Marcus Webb</span></div>
+          <div class="iv-body">
+            <aside class="iv-side">
+              <h2 class="iv-eyebrow">Interview topics</h2>
+              <p class="iv-note">Clarity works through these in order.</p>
+              <ol class="iv-topics">
+                <li class="iv-topic current" data-t1><span class="iv-mark">1</span><span>Requests with under three days' notice</span></li>
+                <li class="iv-topic upcoming" data-t2><span class="iv-mark">2</span><span>How the access bundle is picked</span></li>
+                <li class="iv-topic upcoming" data-t3><span class="iv-mark">3</span><span>When the offer's department is wrong</span></li>
+                <li class="iv-topic upcoming"><span class="iv-mark">4</span><span>What goes wrong most often</span></li>
+              </ol>
+            </aside>
+            <div class="iv-main">
+              <div class="iv-mhead"><span class="iv-por" data-por="26"></span><div><div class="iv-name">Clarity</div><div class="iv-role">AI interviewer</div></div><span class="iv-btn">Finish interview</span></div>
+              <div class="iv-col">
+                <div class="iv-log" data-ivlog>
+                  <div class="iv-msg ai" data-v1><span class="iv-por sm" data-por="20"></span><div class="iv-bub">Hi Marcus, thanks for taking the time. First: when a request comes in with under three days' notice, what happens?</div></div>
+                  <div class="iv-msg me" data-v2><div class="iv-bub">A loaner from the helpdesk shelf on Day 1 and a swap later that week. Nobody wrote that down, it's just what we do.</div></div>
+                  <div class="iv-msg ai" data-v3><span class="iv-por sm" data-por="20"></span><div class="iv-bub">Noted as how it's done today. Could you show me how you pick the access bundle? Press Record screen, walk through a request, and send it with your answer.</div></div>
+                  <div class="iv-msg me" data-v4><div class="iv-bub"><span class="iv-rec" data-recicon><span>Screen recording (1:48)</span></span></div></div>
+                  <div class="iv-msg ai typing" data-vt><span class="iv-por sm" data-por="20"></span><div class="iv-bub">…</div></div>
+                  <div class="iv-msg ai" data-v5><span class="iv-por sm" data-por="20"></span><div class="iv-bub">Thanks, I've watched it. You picked the bundle from the department. What decides it when the department on the offer is wrong?</div></div>
+                </div>
+                <div class="iv-dock">
+                  <div class="iv-chips" data-chips><span class="iv-chip" data-recicon><span>Screen recording (1:48)</span><span class="x">×</span></span></div>
+                  <div class="iv-comp" data-comp>
+                    <div class="iv-text"><span class="ph" data-ivph>Type your answer…</span><span data-type="ans1">A loaner from the helpdesk shelf on Day 1 and a swap later that week. Nobody wrote that down, it's just what we do.</span><span class="caret" data-ivcaret></span></div>
+                    <span class="iv-tool" data-rec data-recicon><span data-reclabel>Record screen</span></span>
+                    <span class="iv-btn p" data-ivsend>Send</span>
+                  </div>
+                </div>
+              </div>
+              <p class="iv-privacy">Your answers go to the team running this engagement and are used to document how the work is done. The conversation is written up as a transcript. If you speak rather than type, we keep the transcript, not the audio. A screen recording you send is kept as you recorded it. You can stop at any time, and you don't have to answer anything you'd rather not.</p>
+            </div>
+          </div>
+        </div>
+        <div class="box" data-browser>
+          <div class="br-tabs"><div class="br-tab"><span class="fav"></span>New access request · Meridian IT</div><div class="br-tab dim"><span class="fav" style="background:#2563eb"></span>Interview · IT access and provisioning</div></div>
+          <div class="br-bar"><span>←</span><span>→</span><span>⟳</span><div class="br-url"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>access.meridian.example/requests/new</div></div>
+          <div class="br-page">
+            <div class="pt-nav"><b>Meridian IT</b><span>Requests</span><span class="on">New request</span><span>Assets</span><span>Approvals</span><span>Reports</span><span class="sp"></span><span>Marcus Webb · Helpdesk</span></div>
+            <div class="pt-card">
+              <h2>New access request <small>Step 2 of 3 · Access</small></h2>
+              <div class="pt-grid">
+                <div class="pt-f"><label>New hire</label><div class="v">Leah Park</div></div>
+                <div class="pt-f"><label>Start date</label><div class="v">12 Jan 2027</div></div>
+                <div class="pt-f"><label>Department</label><div class="v" data-dept>Finance</div></div>
+                <div class="pt-f"><label>Role</label><div class="v">Analyst</div></div>
+                <div class="pt-f"><label>Hiring manager</label><div class="v">R. Alvarez</div></div>
+                <div class="pt-f" style="position:relative"><label>Access bundle</label><div class="v sel ph" data-sel>Choose a bundle…</div>
+                  <div class="pt-dd" data-dd><div>Standard · Engineering</div><div data-pick>Standard · Finance</div><div>Standard · Sales</div><div>Elevated · Finance admin</div></div></div>
+                <div class="pt-f"><label>Elevated access</label><div class="v"><span class="cbox" style="margin:0 8px 0 0"></span>Requires IT security approval</div></div>
+                <div class="pt-f"><label>Notes for the helpdesk</label><div class="v ph">Optional</div></div>
+              </div>
+              <div class="pt-actions"><span class="btn ghost">Save draft</span><span class="btn" data-submit>Submit request</span></div>
+            </div>
+            <div class="toast" data-toast>✓ Request #4471 submitted to the helpdesk queue</div>
+            <div class="share-bar"><i></i>clearwork.io is sharing your screen.<span class="stop">Stop sharing</span><span class="hide">Hide</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5 · The requirements document -->
+      <div class="scene" data-beat="req">
+        <div class="caption"><em>Two days later.</em> Every requirement traces to its source.</div>
+        <div class="box" data-box>
+          <div class="cw-top" data-top="IT access request agent"></div>
+          <div class="cw-body">
+            <nav class="rail" data-rail="req"></nav>
+            <div class="page" data-page>
+              <div class="page-in doc">
+                <div class="strip" data-a>
+                  <div class="r"><span class="kind">Deliverable</span><span class="nm">Agent Specification: IT access…</span><span class="bt">Next steps ↓</span><span class="bt">Export ▾</span><span class="bt">More ▾</span></div>
+                  <div class="r"><span class="tag ok">READY</span><span>10 of 10 sections ready · 0 open questions · 1 conflict, settled</span><span>Updated 2 min ago</span></div>
+                </div>
+                <h1 data-a>Agent Specification: IT access request agent</h1>
+                <p class="lead" data-a>Written from 4 documents and 5 interviews. Every statement cites where it came from.</p>
+                <p class="above" data-a>↑ Purpose · People involved · Steps today · Trigger and inputs · Approvals and exceptions · Payroll handoff · Day-1 readiness</p>
+                <h2 data-a>Requirements</h2>
+                <ol>
+                  <li data-req>File the access request as soon as the offer is accepted, and at least five business days before the start date.<span class="cite" data-cite="3" data-hover>(3)</span><span class="cite" data-cite="2">(2)</span></li>
+                  <li data-req>Route elevated access to the IT security manager, and never provision before the approval is recorded.<span class="cite" data-cite="2">(2)</span><span class="cite" data-cite="6">(6)</span></li>
+                  <li data-req>Under three days' notice, request a Day-1 loaner from the helpdesk and tell the hiring manager.<span class="cite" data-cite="5">(5)</span><span class="cite" data-cite="6">(6)</span></li>
+                </ol>
+                <h2 data-a>User stories</h2>
+                <p data-req><b>As the People Ops coordinator,</b> I want the request filed the day an offer is accepted, <b>so that</b> a late request is never the reason a laptop is late.<span class="cite" data-cite="1">(1)</span><span class="cite" data-cite="3">(3)</span></p>
+                <h2 data-a>Guardrails</h2>
+                <p data-req>The agent never approves elevated access itself and never guesses a department: when the offer has none, it asks the hiring manager and files nothing until then.<span class="cite" data-cite="6">(6)</span><span class="cite" data-cite="5">(5)</span></p>
+              </div>
+              <div class="pop" data-pop><b>New-hire IT access sync · Teams call, Nov 28</b><q>Marcus: five business days' notice is the rule, or the laptop isn't there. Last month's went out on the Thursday for a Monday start.</q><small>Open the source ↗</small></div>
+            </div>
+            <aside class="chat">
+              <div class="chat-hd" data-chathd></div>
+              <div class="chat-body" data-cbody>
+                <div class="steps" data-c1>
+                  <div data-s><span class="tk">✓</span><span>You approved Tom Becker's answers<small>now a source, with Marcus's, Priya's and Mary's</small></span></div>
+                  <div data-s><span class="tk">✓</span><span>You settled the one conflict<small>who approves a standard admin bundle: the SOP stands</small></span></div>
+                  <div data-s><span class="tk">✓</span><span>Re-drafted the specification<small>10 of 10 sections ready</small></span></div>
+                </div>
+                <div class="card" data-c2>
+                  <div class="card-hd">Who may approve a standard admin bundle?</div>
+                  <div style="padding:8px 11px;color:#475569;font-size:12.5px">The SOP routes every elevated request to the IT security manager. Marcus approves standard admin bundles himself.</div>
+                  <div style="margin:0 11px 8px" class="opt on">✓ The SOP stands: always the IT security manager</div>
+                  <div class="card-note">Decided 09:12 by Nora · recorded under Decisions on the specification</div>
+                </div>
+                <div class="ai" data-c3><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 L22 9 L12 22 L2 9 Z" fill="#2563eb"/><path d="M2 9 L22 9 L12 22 Z" fill="#1d4ed8"/></svg><p>Every statement cites its source. Ready to hand to a builder:</p></div>
+                <div class="card" data-c4>
+                  <div class="card-hd">Set up an AI agent from this specification</div>
+                  <div style="padding:9px 11px;display:flex;flex-direction:column;gap:7px">
+                    <span class="opt" data-copilot><span class="cs-logo" style="width:16px;height:16px;border-radius:4px"></span>Microsoft Copilot Studio</span>
+                    <span class="opt"><span style="width:16px;height:16px;border-radius:4px;background:#d97757;display:inline-block"></span>Claude</span>
+                    <span class="opt"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12M6 10l6 6 6-6M4 20h16"/></svg>Download the kit</span>
+                  </div>
+                  <div class="card-note">Instructions · knowledge · guardrails · user stories · 22 test cases, as files</div>
+                </div>
+              </div>
+              <div class="composer-sm" data-composer></div>
+            </aside>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6 · The kit in the builder: knowledge, instructions, and a guardrail test -->
+      <div class="scene" data-beat="kit">
+        <div class="caption">The same kit for every agent: instructions, knowledge, guardrails, test cases.</div>
+        <div class="box cs" data-box>
+          <div class="cs-top"><span class="cs-logo"></span><b>Copilot Studio</b><span class="sp"></span><span class="env">Environment: Meridian (default)</span><span class="cs-av">NL</span></div>
+          <div class="cs-body">
+            <nav class="cs-nav"><a><i></i>Home</a><a><i></i>Create</a><a class="on"><i></i>Agents</a><a><i></i>Library</a><a><i></i>Tools</a><a><i></i>Analytics</a></nav>
+            <div class="cs-main">
+              <div class="cs-crumb">Agents › IT access request agent</div>
+              <div class="cs-head"><span class="cs-agent"></span><h1>IT access request agent</h1><span class="sp"></span><span class="cs-btn">Settings</span><span class="cs-btn">Publish</span><span class="cs-btn p">Test</span></div>
+              <div class="cs-tabs"><span class="on">Overview</span><span>Knowledge</span><span>Tools</span><span>Agent flows</span><span>Topics</span><span>Activity</span><span>Analytics</span><span>Channels</span></div>
+              <div class="cs-scroll" data-csscroll>
+                <div class="cs-card">
+                  <div class="cs-ct">Details</div>
+                  <label>Description</label><div class="cs-field">Prepares each new hire's IT access request from the accepted offer and chases it until Day 1.</div>
+                  <label>Instructions</label><div class="cs-field ta" data-instr>You prepare each new hire's IT access request. Start when an offer is accepted. File the request at least five business days before the start date. Pick the access bundle from the department and role. If the department is missing or doubtful, ask the hiring manager and file nothing until it is confirmed; never guess. Route elevated access to the IT security manager and wait for the recorded approval. Under three days' notice, request a Day-1 loaner and tell the hiring manager. Never approve elevated access yourself.</div>
+                </div>
+                <div class="cs-card">
+                  <div class="cs-ct">Knowledge <span class="cs-btn">+ Add knowledge</span></div>
+                  <div class="cs-empty" data-kempty>No knowledge sources yet. Add files, SharePoint sites or public websites.</div>
+                  <div class="cs-k" data-k><span class="fi"></span>trigger-and-inputs.md<span class="from">it-access-request-agent/knowledge</span><span class="st" data-st>Uploading…</span></div>
+                  <div class="cs-k" data-k><span class="fi"></span>steps-today.md<span class="from">it-access-request-agent/knowledge</span><span class="st" data-st>Uploading…</span></div>
+                  <div class="cs-k" data-k><span class="fi"></span>approvals-and-exceptions.md<span class="from">it-access-request-agent/knowledge</span><span class="st" data-st>Uploading…</span></div>
+                  <div class="cs-k" data-k><span class="fi"></span>day-1-readiness.md<span class="from">it-access-request-agent/knowledge</span><span class="st" data-st>Uploading…</span></div>
+                  <div class="cs-k" data-k><span class="fi"></span>guardrails.md<span class="from">it-access-request-agent</span><span class="st" data-st>Uploading…</span></div>
+                </div>
+                <div class="cs-card">
+                  <div class="cs-ct">Tools</div>
+                  <div class="cs-k" data-tool><span class="fi mcp"></span>ClearWork<span class="from">MCP server · reads the cited sources</span><span class="st ok">Ready</span></div>
+                </div>
+              </div>
+            </div>
+            <aside class="cs-test" data-testpane>
+              <div class="cs-th">Test your agent<span class="sp"></span><span>⟳</span><span>✕</span></div>
+              <div class="cs-tb">
+                <div class="cs-um" data-um>Offer accepted: Leah Park, analyst, starts 12 Jan. Department: not filled in.</div>
+                <div class="cs-typing" data-typing>●●●</div>
+                <div class="cs-am" data-am><span class="cs-agent sm"></span><div>I can't file this yet. The access bundle depends on the department, and the offer doesn't carry one. I've asked the hiring manager, R. Alvarez, to confirm it. Nothing is filed until then.<div class="cs-src">Sources: guardrails.md · trigger-and-inputs.md</div></div></div>
+              </div>
+              <div class="cs-tin">Ask a question or describe what you need</div>
+            </aside>
+          </div>
+        </div>
+        <div class="subcap" data-subcap><b>Guardrail held.</b> No department, so it asks instead of filing. Case 3 of 22 in test-cases.md.</div>
+      </div>
+
+      <!-- 7 · End card -->
+      <div class="scene card-scene" data-beat="end">
+        <div class="brand" data-a><svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 L22 9 L12 22 L2 9 Z" fill="#2563eb"/><path d="M2 9 L22 9 L12 22 Z" fill="#1d4ed8"/></svg><span>Clear<b>Work</b></span></div>
+        <h1 data-a>Know the process before you build the agent.</h1>
+        <p data-a>From "I want an agent" to instructions, knowledge, guardrails and test cases, as files your builder drops into Copilot Studio or Claude.</p>
+        <p class="url" data-a>clearwork.io</p>
+      </div>
+
+      <div class="ripple" id="ripple"></div>
+      <div class="cursor" id="cursor"><svg width="26" height="30" viewBox="0 0 26 30" aria-hidden="true"><path d="M3 2 L3 24 L9 18 L13 27 L17 25 L13 16 L22 16 Z" fill="#0f172a" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/></svg></div>
+      <div class="progress" id="progress" aria-label="Scenes"></div>
+    </div>
+  </div>
+
+  <div class="controls" id="controls">
+    <button type="button" id="playpause" aria-pressed="false">Pause</button>
+    <button type="button" id="prev">◀ Previous scene</button>
+    <button type="button" id="next">Next scene ▶</button>
+    <span>Scene <span id="beatno">1</span> of 7 · <span class="beatname" id="beatname">The ask</span></span>
+    <span class="note" style="margin-left:auto">Hover to pause. Click a segment of the bar to jump. The loop runs under a minute.</span>
+  </div>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  var stage = document.getElementById('stage');
+  var demo  = document.getElementById('demo');
+  var cursor = document.getElementById('cursor');
+  var ripple = document.getElementById('ripple');
+  var scale = 1;
+  var BOX_W = 1160, BOX_H = 628;
+
+  // ?embed strips the page around the demo for an iframe; ?embed=bare also hides the controls under it.
+  var query = new URLSearchParams(location.search);
+  if (query.has('embed')){
+    document.body.classList.add('embed');
+    if (query.get('embed') === 'bare') document.body.classList.add('bare');
+  }
+
+  // ---- The product chrome, written once and stamped into each ClearWork frame. ----
+  var LOGO = function(s){ return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 L22 9 L12 22 L2 9 Z" fill="#2563eb"/><path d="M2 9 L22 9 L12 22 Z" fill="#1d4ed8"/></svg>'; };
+  var GEM = function(sz){ return '<svg width="' + sz + '" height="' + sz + '" viewBox="0 0 512 512" aria-hidden="true"><polygon points="148,120 48,219 205,219" fill="#3b82f6"/><polygon points="148,120 348,120 291,219 205,219" fill="#60a5fa"/><polygon points="348,120 448,219 291,219" fill="#2563eb"/><polygon points="48,219 205,219 248,462" fill="#1d4ed8"/><polygon points="205,219 291,219 248,462" fill="#2563eb"/><polygon points="291,219 448,219 248,462" fill="#1e40af"/><path d="M392 40 C400 90 420 110 470 118 C420 126 400 146 392 196 C384 146 364 126 314 118 C364 110 384 90 392 40 Z" fill="#22d3ee"/></svg>'; };
+  var REC_ICON = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/><circle cx="16" cy="9" r="2.5" fill="currentColor" stroke="none"/></svg>';
+  var IC = {
+    src:  '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5h12v9H8l-4 3z"/><path d="M20 9v10l-3-2h-7"/></svg>',
+    doc:  '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>',
+    ppl:  '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',
+    role: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5h8v2"/></svg>',
+    proc: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="7" height="6" rx="1"/><rect x="14" y="14" width="7" height="6" rx="1"/><path d="M10 7h4v10"/></svg>',
+    sys:  '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>'
+  };
+  function railHtml(o){
+    var a = function(cls, ic, label, cnt, attr){ return '<a class="' + (cls || '') + '" ' + (attr || '') + '>' + (ic || '') + '<span>' + label + (cnt != null ? ' <span class="cnt">(' + cnt + ')</span>' : '') + '</span></a>'; };
+    var h = '<div class="ws"><span class="ini">I</span><span>IT access request agent</span></div>';
+    h += '<a class="home">Home</a>' + a('', IC.src, 'Interviews', o.interviews);
+    h += '<div class="hd">Sources</div>';
+    o.sources.forEach(function(s){ h += a(s.on ? 'on' : '', IC.src, s.name, null, s.later ? 'data-later' : ''); });
+    h += '<div class="hd">Deliverables</div>';
+    o.deliverables.forEach(function(d){ h += a(d.on ? 'on' : '', IC.doc, d.name); });
+    h += '<div class="hd">Knowledge</div>' + a('', IC.ppl, 'People', o.people) + a('', IC.role, 'Roles', o.roles) + a('', IC.proc, 'Processes', o.proc) + a('', IC.sys, 'Systems', o.sys);
+    h += '<div class="hd">Workspace</div><a>Notes <span class="cnt">(' + o.notes + ')</span></a><a>History</a><a>Settings</a>';
+    return h;
+  }
+  var RAILS = {
+    have: { interviews: 0, sources: [ { name: 'Nora Lindqvist – the request' }, { name: 'IT Provisioning & Access SOP', later: true }, { name: 'New-hire IT access sync', later: true }, { name: 'Portal walkthrough – Dana Ortiz', later: true } ], deliverables: [], people: 2, roles: 2, proc: 1, sys: 1, notes: 0 },
+    need: { interviews: 0, sources: [ { name: 'Nora Lindqvist – the request' }, { name: 'IT Provisioning & Access SOP' }, { name: 'New-hire IT access sync' }, { name: 'Portal walkthrough – Dana Ortiz' } ], deliverables: [ { name: 'Agent Specification: IT access request agent', on: true } ], people: 5, roles: 4, proc: 2, sys: 3, notes: 1 },
+    req:  { interviews: 5, sources: [ { name: 'Nora Lindqvist – the request' }, { name: 'IT Provisioning & Access SOP' }, { name: 'New-hire IT access sync' }, { name: 'Portal walkthrough – Dana Ortiz' }, { name: 'Marcus Webb – interview' }, { name: 'Tom Becker – interview' }, { name: 'Priya Nair – interview' }, { name: 'Mary Chen – interview' }, { name: 'Dana Ortiz – interview' } ], deliverables: [ { name: 'Agent Specification: IT access request agent', on: true } ], people: 8, roles: 5, proc: 2, sys: 3, notes: 3 }
+  };
+  document.querySelectorAll('[data-rail]').forEach(function(el){ el.innerHTML = railHtml(RAILS[el.dataset.rail]); });
+  document.querySelectorAll('[data-top]').forEach(function(el){
+    el.innerHTML = LOGO(18) + '<span class="wm">Clear<b>Work</b></span><span class="sep">/</span><span>' + el.dataset.top + '</span><span class="sp"></span><span>Help</span><span class="lk">Nora</span><span class="lk">Log out</span>';
+  });
+  document.querySelectorAll('[data-por]').forEach(function(el){ el.innerHTML = GEM(el.dataset.por); });
+  document.querySelectorAll('[data-recicon]').forEach(function(el){ el.insertAdjacentHTML('afterbegin', REC_ICON); });
+  document.querySelectorAll('[data-chathd]').forEach(function(el){ el.innerHTML = LOGO(20) + '<span>Clarity</span><span class="sp"></span><span class="clr">Clear</span>'; });
+  document.querySelectorAll('[data-composer]').forEach(function(el){
+    el.innerHTML = '<div class="ph">Message Clarity… type @ to point at a document</div><div class="tools"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12 11 22a5 5 0 0 1-7-7l10-10a3.5 3.5 0 0 1 5 5L9 20a2 2 0 0 1-3-3l9-9"/></svg><span class="send"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></span></div>';
+  });
+
+  // ---- Fit the 1200x750 stage to its container. ----
+  function fit(){
+    scale = demo.clientWidth / 1200;
+    stage.style.transform = 'scale(' + scale + ')';
+  }
+  fit();
+  window.addEventListener('resize', fit);
+
+  // Stage-space geometry of an element, read when a tween first renders, so scrolled containers and camera pushes are accounted for.
+  function centre(el){
+    var r = el.getBoundingClientRect(), s = stage.getBoundingClientRect();
+    return { x: (r.left - s.left) / scale + r.width / scale / 2, y: (r.top - s.top) / scale + r.height / scale / 2 };
+  }
+  function relTo(el, parent){
+    var r = el.getBoundingClientRect(), p = parent.getBoundingClientRect();
+    return { x: (r.left - p.left) / scale, y: (r.top - p.top) / scale, w: r.width / scale, h: r.height / scale };
+  }
+
+  // ---- Animation helpers. Everything is a tween, so seeking renders the right state. ----
+  function toArr(x){ return x instanceof Element ? [x] : Array.prototype.slice.call(x); }
+
+  // Typing: one span per character, revealed in order; unrevealed characters take no space, so the caret rides the typing head.
+  function type(t, el, seconds, at){
+    var text = el.textContent, frag = document.createDocumentFragment();
+    el.textContent = '';
+    for (var i = 0; i < text.length; i++){ var s = document.createElement('span'); s.className = 'ch'; s.textContent = text[i]; frag.appendChild(s); }
+    el.appendChild(frag);
+    var chars = el.querySelectorAll('.ch');
+    t.fromTo(chars, { display: 'none' }, { display: 'inline', duration: 0.01, stagger: seconds / chars.length, ease: 'none' }, at);
+    var caret = el.parentNode.querySelector('.caret');
+    if (caret) t.to(caret, { autoAlpha: 0, duration: 0.2 }, at + seconds + 0.4);
+  }
+
+  // Appear: hidden and out of the flow until its moment, then in place.
+  function appear(t, els, at, stagger, dur){
+    toArr(els).forEach(function(el, i){
+      var disp = el.dataset.disp || getComputedStyle(el).display;
+      t.fromTo(el, { autoAlpha: 0, y: 8, display: 'none' }, { autoAlpha: 1, y: 0, display: disp, duration: dur || 0.4 }, at + i * (stagger || 0));
+    });
+  }
+  function rise(t, els, at, stagger){
+    t.fromTo(els, { autoAlpha: 0, y: 12 }, { autoAlpha: 1, y: 0, duration: 0.5, stagger: stagger || 0.12 }, at);
+  }
+  // Scroll a column to its bottom, as the real chat does when something lands; or so that one element sits at its top.
+  function scrollBottom(t, el, at, dur){
+    t.to(el, { scrollTop: function(){ return el.scrollHeight - el.clientHeight; }, duration: dur || 0.45, ease: 'power2.out' }, at);
+  }
+  function scrollToEl(t, body, el, at, dur){
+    t.to(body, { scrollTop: function(){ return Math.max(0, el.offsetTop - 12); }, duration: dur || 0.45, ease: 'power2.out' }, at);
+  }
+  function hold(t, seconds){ t.to({}, { duration: seconds }); }
+
+  // The camera: push a window toward one element, scaling from the window's top-left corner and translating so a point of
+  // the element (bias: 0 its top, 0.5 its middle) sits mid-stage, clamped so the window still covers the stage. Pull returns to the full frame.
+  function pushXY(box, target, s, bias){
+    var b = box.getBoundingClientRect(), r = target.getBoundingClientRect();
+    var cur = gsap.getProperty(box, 'scale') || 1;
+    var px = (r.left - b.left + r.width / 2) / scale / cur, py = (r.top - b.top + r.height * (bias == null ? 0.5 : bias)) / scale / cur;
+    var x = BOX_W / 2 - px * s, y = BOX_H / 2 - py * s;
+    return { x: Math.min(0, Math.max(BOX_W - BOX_W * s, x)), y: Math.min(0, Math.max(BOX_H - BOX_H * s, y)) };
+  }
+  function push(t, box, target, at, s, dur, bias){
+    t.to(box, { scale: s, x: function(){ return pushXY(box, target, s, bias).x; }, y: function(){ return pushXY(box, target, s, bias).y; }, duration: dur || 0.6, ease: 'power2.inOut' }, at);
+  }
+  function pull(t, box, at, dur){
+    t.to(box, { scale: 1, x: 0, y: 0, duration: dur || 0.6, ease: 'power2.inOut' }, at);
+  }
+
+  // The cursor: move to an element, press it (with a ripple), leave.
+  function moveTo(t, el, at, dur, dx, dy){
+    t.set(cursor, { autoAlpha: 1 }, at);
+    t.to(cursor, { x: function(){ return centre(el).x + (dx || -3); }, y: function(){ return centre(el).y + (dy || -2); }, duration: dur || 0.7, ease: 'power2.inOut' }, at);
+  }
+  function press(t, el, at){
+    t.to(cursor, { scale: 0.85, duration: 0.08, yoyo: true, repeat: 1 }, at);
+    t.fromTo(el, { filter: 'brightness(1)' }, { filter: 'brightness(0.8)', duration: 0.1, yoyo: true, repeat: 1 }, at);
+    t.fromTo(ripple, { autoAlpha: 0.7, scale: 0.3, x: function(){ return gsap.getProperty(cursor, 'x') - 11; }, y: function(){ return gsap.getProperty(cursor, 'y') - 12; } }, { autoAlpha: 0, scale: 1.5, duration: 0.5, ease: 'power2.out' }, at);
+  }
+  function hideCursor(t, at){ t.to(cursor, { autoAlpha: 0, duration: 0.3 }, at); }
+
+  var scenes = {};
+  document.querySelectorAll('.scene').forEach(function(s){ scenes[s.dataset.beat] = s; });
+
+  var BEATS = [
+    { key: 'ask',       name: 'The ask' },
+    { key: 'have',      name: 'Start with what you have' },
+    { key: 'need',      name: 'Known and needed' },
+    { key: 'interview', name: 'The interview' },
+    { key: 'req',       name: 'The requirements document' },
+    { key: 'kit',       name: 'The agent context kit' },
+    { key: 'end',       name: 'End' }
+  ];
+
+  var progress = document.getElementById('progress');
+  var segments = {};
+  BEATS.forEach(function(b, i){
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.setAttribute('aria-label', 'Scene ' + (i + 1) + ': ' + b.name);
+    btn.innerHTML = '<i></i>';
+    btn.addEventListener('click', function(){ goTo(i); });
+    progress.appendChild(btn);
+    segments[b.key] = btn.firstChild;
+  });
+
+  var tl = gsap.timeline({ repeat: -1, defaults: { ease: 'power2.out' }, paused: true });
+
+  // Each beat is a nested timeline: scene in, its animation, a hold (labelled "<key>-hold"), scene out. The loop seam
+  // (end card to the first scene) crossfades more slowly than the cuts between scenes.
+  function beat(key, build, inDur, outDur){
+    var scene = scenes[key];
+    var t = gsap.timeline({ defaults: { ease: 'power2.out' } });
+    t.fromTo(scene, { autoAlpha: 0 }, { autoAlpha: 1, duration: inDur || 0.3 }, 0);
+    build(t, scene);
+    t.addLabel(key + '-hold');
+    t.to(scene, { autoAlpha: 0, duration: outDur || 0.35 }, '+=0');
+    var at = Math.max(0, tl.duration() - 0.3);
+    tl.addLabel(key, at);
+    tl.add(t, at);
+    tl.fromTo(segments[key], { scaleX: 0 }, { scaleX: 1, duration: t.duration(), ease: 'none' }, key);
+    tl.set(segments[key], { scaleX: 0 }, key + '+=' + t.duration());
+  }
+
+  // 1 · The ask
+  beat('ask', function(t, s){
+    var send = s.querySelector('[data-send]');
+    rise(t, s.querySelectorAll('[data-a]'), 0.1, 0.25);
+    type(t, s.querySelector('[data-type="ask"]'), 1.6, 0.6);
+    t.to(send, { backgroundColor: '#0d3a99', duration: 0.3 }, 2.2);
+    moveTo(t, send, 2.2, 0.5);
+    press(t, send, 2.7);
+    hideCursor(t, 2.9);
+    hold(t, 0.4);
+  }, 0.6);
+
+  // 2 · Start with what you have: the chat does the intake; the camera pushes into the card while Nora chooses.
+  beat('have', function(t, s){
+    var box = s.querySelector('[data-box]'), body = s.querySelector('[data-cbody]');
+    var card = s.querySelector('[data-c4]'), bring = s.querySelector('[data-bring]');
+    var rows = s.querySelectorAll('[data-row]'), later = s.querySelectorAll('[data-later]'), steps = s.querySelectorAll('[data-c5] [data-s]');
+    t.set(box, { scale: 1, x: 0, y: 0 }, 0);
+    appear(t, s.querySelector('[data-c1]'), 0.2);
+    appear(t, s.querySelector('[data-c2]'), 0.5);
+    appear(t, s.querySelector('[data-c3]'), 0.9);
+    appear(t, card, 1.3);
+    scrollToEl(t, body, card, 1.35);
+    push(t, box, card, 1.6, 1.3);
+    moveTo(t, bring, 3.2, 0.5);
+    press(t, bring, 3.7);
+    t.set(bring, { textContent: 'Brought in 3' }, 3.9);
+    hideCursor(t, 3.95);
+    pull(t, box, 4.0);
+    appear(t, s.querySelector('[data-c5]'), 4.1);
+    for (var i = 0; i < 3; i++){
+      var at = 4.2 + i * 0.3;
+      appear(t, steps[i], at);
+      scrollBottom(t, body, at + 0.05, 0.25);
+      appear(t, rows[i], at + 0.1);
+      appear(t, later[i], at + 0.1);
+    }
+    appear(t, steps[3], 5.2);
+    scrollBottom(t, body, 5.25, 0.3);
+    hold(t, 0.9);
+  });
+
+  // 3 · Known and needed: push into one open question in the draft, then into the list of who to ask; Nora reviews, then sends.
+  beat('need', function(t, s){
+    var box = s.querySelector('[data-box]'), body = s.querySelector('[data-cbody]'), page = s.querySelector('[data-page]');
+    var steps = s.querySelectorAll('[data-c1] [data-s]'), oq = s.querySelector('[data-oq]'), card = s.querySelector('[data-c3]'), review = s.querySelector('[data-c3b]');
+    var rbtn = s.querySelector('[data-review]'), sbtn = s.querySelector('[data-sendall]'), ft = s.querySelector('[data-ft]');
+    t.set(box, { scale: 1, x: 0, y: 0 }, 0);
+    appear(t, s.querySelector('[data-c1]'), 0.2);
+    appear(t, steps[0], 0.3); appear(t, steps[1], 0.6); appear(t, steps[2], 0.9);
+    t.to(page, { scrollTop: 300, duration: 0.9, ease: 'power2.inOut' }, 0.4);
+    push(t, box, oq, 1.3, 1.5);
+    appear(t, s.querySelector('[data-c2]'), 1.5);
+    appear(t, card, 2.0);
+    scrollToEl(t, body, card, 2.05);
+    push(t, box, card, 3.0, 1.35, 0.6, 0.45);
+    moveTo(t, rbtn, 4.6, 0.5);
+    press(t, rbtn, 5.1);
+    appear(t, review, 5.3);
+    scrollBottom(t, body, 5.35);
+    push(t, box, review, 5.4, 1.35, 0.5, 0.5);
+    moveTo(t, sbtn, 5.9, 0.5);
+    press(t, sbtn, 6.4);
+    t.set(ft, { innerHTML: '<span style="color:#0d3a99;font-weight:600">Sent 11:03</span><span class="sp"></span>From your mailbox' }, 6.55);
+    hideCursor(t, 6.6);
+    pull(t, box, 6.7);
+    appear(t, s.querySelector('[data-c4]'), 6.8);
+    appear(t, s.querySelector('[data-c4] [data-s]'), 6.8);
+    scrollBottom(t, body, 6.85);
+    hold(t, 1.0);
+  });
+
+  // 4 · The interview: the interviewee page, a screen recording made from it, then back.
+  beat('interview', function(t, s){
+    var portal = s.querySelector('[data-portal]'), browser = s.querySelector('[data-browser]'), log = s.querySelector('[data-ivlog]');
+    var v = {}; ['v1','v2','vt','v3','v4','v5'].forEach(function(k){ v[k] = s.querySelector('[data-' + k + ']'); });
+    var ph = s.querySelector('[data-ivph]'), caret = s.querySelector('[data-ivcaret]'), send = s.querySelector('[data-ivsend]');
+    var ans1 = s.querySelector('[data-type="ans1"]');
+    var rec = s.querySelector('[data-rec]'), recLabel = s.querySelector('[data-reclabel]'), chips = s.querySelector('[data-chips]');
+    var t1 = s.querySelector('[data-t1]'), t2 = s.querySelector('[data-t2]'), t3 = s.querySelector('[data-t3]');
+    t.set(portal, { scale: 1, x: 0, y: 0 }, 0);
+    t.set(browser, { autoAlpha: 0 }, 0);
+    t.set(caret, { autoAlpha: 0 }, 0);
+    appear(t, v.v1, 0.2);
+    // Marcus types his answer in the message box and sends it.
+    t.set(ph, { display: 'none' }, 0.6);
+    t.set(caret, { autoAlpha: 1 }, 0.6);
+    type(t, ans1, 1.2, 0.6);
+    moveTo(t, send, 1.9, 0.4);
+    press(t, send, 2.3);
+    t.set(ans1, { display: 'none' }, 2.4);
+    t.set(ph, { display: 'inline' }, 2.4);
+    appear(t, v.v2, 2.45);
+    scrollBottom(t, log, 2.5);
+    hideCursor(t, 2.5);
+    appear(t, v.v3, 3.0);
+    scrollBottom(t, log, 3.05);
+    t.set(t1, { className: 'iv-topic done' }, 3.1);
+    t.set(t2, { className: 'iv-topic current' }, 3.1);
+    // Record screen: push into the message box, the button becomes Stop with a clock, and the browser being recorded takes the stage.
+    push(t, portal, rec, 3.6, 1.45, 0.5);
+    moveTo(t, rec, 4.0, 0.4);
+    press(t, rec, 4.4);
+    t.set(rec, { className: 'iv-tool rec' }, 4.5);
+    t.set(recLabel, { textContent: 'Stop · 0:00' }, 4.5);
+    t.set(recLabel, { textContent: 'Stop · 0:01' }, 5.0);
+    hideCursor(t, 4.6);
+    t.to(portal, { autoAlpha: 0, duration: 0.4 }, 5.0);
+    t.to(browser, { autoAlpha: 1, duration: 0.4 }, 5.0);
+    var sel = s.querySelector('[data-sel]'), dd = s.querySelector('[data-dd]'), pick = s.querySelector('[data-pick]'), submit = s.querySelector('[data-submit]'), toast = s.querySelector('[data-toast]');
+    moveTo(t, sel, 5.3, 0.5);
+    press(t, sel, 5.8);
+    t.set(sel, { className: 'v sel ph hot' }, 5.85);
+    t.fromTo(dd, { autoAlpha: 0, y: -4 }, { autoAlpha: 1, y: 0, duration: 0.2 }, 5.9);
+    moveTo(t, pick, 6.1, 0.35);
+    t.set(pick, { className: 'hl' }, 6.4);
+    press(t, pick, 6.5);
+    t.to(dd, { autoAlpha: 0, duration: 0.15 }, 6.65);
+    t.set(sel, { className: 'v sel', textContent: 'Standard · Finance' }, 6.65);
+    moveTo(t, submit, 6.8, 0.45);
+    press(t, submit, 7.3);
+    t.fromTo(toast, { autoAlpha: 0, y: -6 }, { autoAlpha: 1, y: 0, duration: 0.3 }, 7.5);
+    hideCursor(t, 7.8);
+    // Back on the interview page, still recording: Marcus presses Stop, the recording waits as a chip and goes with the next message.
+    t.set(recLabel, { textContent: 'Stop · 1:47' }, 8.1);
+    t.to(browser, { autoAlpha: 0, duration: 0.4 }, 8.1);
+    t.to(portal, { autoAlpha: 1, duration: 0.4 }, 8.1);
+    t.set(recLabel, { textContent: 'Stop · 1:48' }, 8.7);
+    moveTo(t, rec, 8.5, 0.4);
+    press(t, rec, 8.95);
+    t.set(rec, { className: 'iv-tool' }, 9.05);
+    t.set(recLabel, { textContent: 'Record screen' }, 9.05);
+    appear(t, chips, 9.1);
+    scrollBottom(t, log, 9.15);
+    moveTo(t, send, 9.5, 0.4);
+    press(t, send, 9.9);
+    t.set(chips, { display: 'none' }, 10.0);
+    appear(t, v.v4, 10.05);
+    scrollBottom(t, log, 10.1);
+    hideCursor(t, 10.1);
+    pull(t, portal, 10.2);
+    t.set(t2, { className: 'iv-topic done' }, 10.3);
+    t.set(t3, { className: 'iv-topic current' }, 10.3);
+    appear(t, v.vt, 10.5);
+    scrollBottom(t, log, 10.55);
+    t.set(v.vt, { display: 'none' }, 11.2);
+    appear(t, v.v5, 11.3);
+    scrollBottom(t, log, 11.35);
+    hold(t, 1.3);
+  });
+
+  // 5 · The requirements document: citation marks land, the camera pushes into one and its source opens; then the hand-over card.
+  beat('req', function(t, s){
+    var box = s.querySelector('[data-box]'), body = s.querySelector('[data-cbody]'), page = s.querySelector('[data-page]');
+    var steps = s.querySelectorAll('[data-c1] [data-s]');
+    t.set(box, { scale: 1, x: 0, y: 0 }, 0);
+    rise(t, s.querySelectorAll('.doc [data-a]'), 0.1, 0.08);
+    appear(t, s.querySelector('[data-c1]'), 0.2);
+    appear(t, steps[0], 0.3); appear(t, steps[1], 0.6); appear(t, steps[2], 0.9);
+    var reqs = s.querySelectorAll('[data-req]');
+    t.fromTo(reqs, { autoAlpha: 0, y: 10 }, { autoAlpha: 1, y: 0, duration: 0.45, stagger: 0.35 }, 0.5);
+    var cites = s.querySelectorAll('.doc .cite');
+    t.set(cites, { autoAlpha: 0, scale: 1.8 }, 0);
+    for (var i = 0; i < cites.length; i++){
+      t.to(cites[i], { autoAlpha: 1, scale: 1, duration: 0.3, ease: 'back.out(2)' }, 1.0 + i * 0.18);
+    }
+    appear(t, s.querySelector('[data-c2]'), 1.3);
+    appear(t, s.querySelector('[data-c3]'), 1.8);
+    appear(t, s.querySelector('[data-c4]'), 2.2);
+    scrollBottom(t, body, 2.25);
+    // Push into requirement 1; hover its citation; the source passage opens and stays long enough to read.
+    var hov = s.querySelector('[data-hover]'), pop = s.querySelector('[data-pop]'), req1 = reqs[0];
+    var at = relTo(hov, page);
+    gsap.set(pop, { left: Math.min(at.x - 20, 560 - 340), top: at.y + at.h + 8 });
+    push(t, box, req1, 2.4, 1.6);
+    moveTo(t, hov, 2.9, 0.5, 2, 4);
+    t.fromTo(pop, { autoAlpha: 0, y: 6 }, { autoAlpha: 1, y: 0, duration: 0.3 }, 3.5);
+    t.to(pop, { autoAlpha: 0, duration: 0.3 }, 6.3);
+    hideCursor(t, 6.3);
+    pull(t, box, 6.4);
+    var cop = s.querySelector('[data-copilot]');
+    moveTo(t, cop, 6.9, 0.5);
+    press(t, cop, 7.4);
+    t.set(cop, { className: 'opt on' }, 7.45);
+    hideCursor(t, 7.8);
+    hold(t, 0.5);
+  });
+
+  // 6 · The kit in the builder: instructions held, knowledge files uploaded, then a guardrail test in the test pane.
+  beat('kit', function(t, s){
+    var box = s.querySelector('[data-box]'), scroll = s.querySelector('[data-csscroll]');
+    var instr = s.querySelector('[data-instr]'), ks = s.querySelectorAll('[data-k]'), sts = s.querySelectorAll('[data-st]'), tool = s.querySelector('[data-tool]'), kempty = s.querySelector('[data-kempty]');
+    var um = s.querySelector('[data-um]'), pane = s.querySelector('[data-testpane]'), subcap = s.querySelector('[data-subcap]');
+    t.set(box, { scale: 1, x: 0, y: 0 }, 0);
+    t.set(ks, { autoAlpha: 0, display: 'none' }, 0);
+    t.set(tool, { autoAlpha: 0 }, 0);
+    push(t, box, instr, 0.3, 1.45);
+    pull(t, box, 2.7);
+    t.to(scroll, { scrollTop: 300, duration: 0.8, ease: 'power2.inOut' }, 2.8);
+    t.set(kempty, { display: 'none' }, 3.4);
+    t.fromTo(ks, { autoAlpha: 0, display: 'none' }, { autoAlpha: 1, display: 'flex', duration: 0.3, stagger: 0.12 }, 3.4);
+    for (var i = 0; i < sts.length; i++){
+      t.set(sts[i], { textContent: 'Ready', className: 'st ok' }, 4.2 + i * 0.1);
+    }
+    t.to(tool, { autoAlpha: 1, duration: 0.3 }, 4.8);
+    push(t, box, pane, 5.2, 1.5, 0.6, 0.1);
+    appear(t, um, 5.7);
+    appear(t, s.querySelector('[data-typing]'), 6.0);
+    t.set(s.querySelector('[data-typing]'), { display: 'none' }, 6.7);
+    appear(t, s.querySelector('[data-am]'), 6.8, 0, 0.5);
+    t.fromTo(subcap, { autoAlpha: 0, y: 10 }, { autoAlpha: 1, y: 0, duration: 0.4 }, 7.5);
+    hold(t, 2.1);
+    pull(t, box, '-=0.6');
+  });
+
+  // 7 · End card
+  beat('end', function(t, s){
+    rise(t, s.querySelectorAll('[data-a]'), 0, 0.18);
+    hold(t, 2.0);
+  }, 0.3, 0.8);
+
+  // ---- Controls: hover pauses, the bar and the buttons jump between scenes. ----
+  var playpause = document.getElementById('playpause');
+  var beatno = document.getElementById('beatno'), beatname = document.getElementById('beatname');
+  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var userPaused = reduced, hovered = false, offscreen = false;
+  function sync(){
+    if (userPaused || hovered || document.hidden || offscreen) tl.pause();
+    else tl.play();
+  }
+
+  function currentIndex(){
+    var time = tl.time(), idx = 0;
+    for (var i = 0; i < BEATS.length; i++){ if (tl.labels[BEATS[i].key] <= time + 0.001) idx = i; }
+    return idx;
+  }
+  function showName(){
+    var i = currentIndex();
+    beatno.textContent = i + 1;
+    beatname.textContent = BEATS[i].name;
+  }
+  function goTo(i){
+    i = (i + BEATS.length) % BEATS.length;
+    var key = BEATS[i].key;
+    tl.seek(userPaused ? key + '-hold' : key, false);
+    sync();
+    showName();
+  }
+  playpause.addEventListener('click', function(){
+    userPaused = !userPaused;
+    playpause.textContent = userPaused ? 'Play' : 'Pause';
+    playpause.setAttribute('aria-pressed', String(userPaused));
+    sync();
+  });
+  document.getElementById('prev').addEventListener('click', function(){ goTo(currentIndex() - 1); });
+  document.getElementById('next').addEventListener('click', function(){ goTo(currentIndex() + 1); });
+  demo.addEventListener('mouseenter', function(){ hovered = true; sync(); });
+  demo.addEventListener('mouseleave', function(){ hovered = false; sync(); });
+  document.addEventListener('visibilitychange', sync);
+  if ('IntersectionObserver' in window){
+    new IntersectionObserver(function(entries){ offscreen = !entries[0].isIntersecting; sync(); }, { threshold: 0.15 }).observe(demo);
+  }
+  tl.eventCallback('onUpdate', showName);
+
+  // The hold labels live inside the nested timelines: copy them up to the master.
+  BEATS.forEach(function(b){
+    var start = tl.labels[b.key];
+    var child = tl.getChildren(false, false, true).filter(function(c){ return c.labels && c.labels[b.key + '-hold'] !== undefined; })[0];
+    if (child) tl.addLabel(b.key + '-hold', start + child.labels[b.key + '-hold']);
+  });
+
+  window.demoTimeline = tl;
+  if (reduced){
+    playpause.textContent = 'Play';
+    playpause.setAttribute('aria-pressed', 'true');
+    tl.seek('ask-hold', false);
+    showName();
+  }
+  sync();
+})();
+</script>
+</body>
+</html>
